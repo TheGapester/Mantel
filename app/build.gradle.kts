@@ -6,6 +6,13 @@ plugins {
 
 version = "1.2.1" // the only place the version lives; needs a CHANGELOG.md entry
 
+// Android 15 itself, for the simulated tablet. Fetched here so tests never download anything.
+val androidImage: Configuration by configurations.creating
+val simulatedAndroid by tasks.registering(Sync::class) {
+    from(androidImage)
+    into(layout.buildDirectory.dir("simulated-android"))
+}
+
 android {
     namespace = "com.family.mantel"
     compileSdk = 35
@@ -42,7 +49,14 @@ android {
     kotlinOptions { jvmTarget = "17" }
     buildFeatures { compose = true; buildConfig = true }
     packaging { resources.excludes += setOf("META-INF/versions/**", "META-INF/*.md", "META-INF/LICENSE*", "META-INF/NOTICE*", "META-INF/DEPENDENCIES", "org/bouncycastle/**") }
-    testOptions { unitTests.isIncludeAndroidResources = true }
+    testOptions.unitTests {
+        isIncludeAndroidResources = true
+        all {
+            it.dependsOn(simulatedAndroid)
+            it.systemProperty("robolectric.offline", "true")
+            it.systemProperty("robolectric.dependency.dir", simulatedAndroid.get().destinationDir.path)
+        }
+    }
 }
 
 dependencies {
@@ -60,6 +74,7 @@ dependencies {
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.14.1")
+    androidImage("org.robolectric:android-all-instrumented:15-robolectric-12650502-i7")
     testImplementation("androidx.compose.ui:ui-test-junit4")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
 }

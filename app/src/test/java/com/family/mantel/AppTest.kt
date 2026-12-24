@@ -15,7 +15,7 @@ import java.io.File
 import java.nio.file.Files
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34], qualifiers = "w1280dp-h800dp-land-hdpi")
+@Config(sdk = [35], qualifiers = "w1280dp-h800dp-land-hdpi")
 class AppTest {
     @get:Rule val rule = createAndroidComposeRule<MainActivity>()
     private fun back() = rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }

@@ -27,7 +27,7 @@ import java.time.Duration
 /** Draws each screen. Pictures land in app/build/screens. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [34], qualifiers = "w1280dp-h800dp-land-hdpi")
+@Config(sdk = [35], qualifiers = "w1280dp-h800dp-land-hdpi")
 class ScreenshotTest {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
     private val context get() = ApplicationProvider.getApplicationContext<Context>()
