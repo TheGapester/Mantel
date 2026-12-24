@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">Mantel</string>
+    <color name="ink">#0E1719</color>
+    <color name="icon_bg">#1E3236</color>
+    <style name="Mantel" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/ink</item>
+        <item name="android:colorAccent">#F0B94D</item>
+    </style>
+</resources>

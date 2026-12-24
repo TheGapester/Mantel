@@ -1,0 +1,44 @@
+# Publishes Mantel when a push to main raises `version` in app/build.gradle.kts.
+name: Release
+on:
+  push:
+    branches: [main]
+    paths: ['app/**', 'gradle/**', '*.gradle.kts', 'gradle.properties', 'CHANGELOG.md', '.github/workflows/release.yml']
+  workflow_dispatch:
+permissions:
+  contents: write              # to create the release
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env: { GH_TOKEN: '${{ github.token }}' }
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
+      - name: Is this version new?
+        id: plan
+        run: |
+          version=$(sed -n 's/^version = "\([0-9.]*\)".*/\1/p' app/build.gradle.kts)
+          awk -v v="## $version" '$0 == v {on=1; next} /^## / {on=0} on && NF' CHANGELOG.md > notes.md
+          [ -s notes.md ] || { echo "::error::CHANGELOG.md has no entry for $version"; exit 1; }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          gh release view "v$version" > /dev/null 2>&1 || echo "new=true" >> "$GITHUB_OUTPUT"
+      - name: Test and build
+        if: steps.plan.outputs.new
+        env: { MANTEL_KEYSTORE: '${{ secrets.MANTEL_KEYSTORE }}' }
+        run: |
+          [ -n "$MANTEL_KEYSTORE" ] || { echo "::error::Add the MANTEL_KEYSTORE secret first"; exit 1; }
+          base64 -di <<< "$MANTEL_KEYSTORE" > app/family.keystore
+          ./gradlew testDebugUnitTest assembleRelease
+          rm app/family.keystore
+      - name: Publish
+        if: steps.plan.outputs.new
+        env: { VERSION: '${{ steps.plan.outputs.version }}' }
+        run: |
+          out=app/build/outputs/apk/release
+          mv $out/app-release.apk Mantel.apk
+          jq -n --argjson code "$(jq '.elements[0].versionCode' $out/output-metadata.json)" --arg version "$VERSION" \
+            --arg notes "$(sed 's/^- //' notes.md)" '$ARGS.named' > update.json
+          gh release create "v$VERSION" Mantel.apk update.json --title "Mantel $VERSION" --notes-file notes.md
