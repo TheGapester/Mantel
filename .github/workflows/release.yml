@@ -31,7 +31,8 @@ jobs:
         run: |
           [ -n "$MANTEL_KEYSTORE" ] || { echo "::error::Add the MANTEL_KEYSTORE secret first"; exit 1; }
           base64 -di <<< "$MANTEL_KEYSTORE" > app/family.keystore
-          ./gradlew testDebugUnitTest assembleRelease
+          # The runner defaults to a newer Java than the Android build tools support.
+          JAVA_HOME=${JAVA_HOME_21_X64:?} ./gradlew testDebugUnitTest assembleRelease
           rm app/family.keystore
       - name: Publish
         if: steps.plan.outputs.new
