@@ -72,8 +72,12 @@ class LogicTest {
             assertEquals(200, send("/?t=${s.code}", null)); assertEquals(403, send("/", null))
             assertEquals(403, send("/upload?t=wrong", good)); assertEquals(0, d.list()!!.size)
             assertEquals(415, send("/upload?t=${s.code}", ByteArray(50))); Thread.sleep(200); assertEquals(0, d.list()!!.size)
-            assertEquals(200, send("/upload?t=${s.code}", good)); assertEquals(1, added)
+            assertEquals(200, send("/upload?t=${s.code}&name=..%2F..%2FBeach_1.jpg", good)); assertEquals(1, added)
             assertArrayEquals(good, d.listFiles()!!.single().readBytes())
+            assertEquals("....Beach_1.jpg", Photo.FromPhone(d.listFiles()!!.single()).name)
+            assertEquals("", Photo.FromPhone(File("1700000000000-123")).name)
+            assertEquals("Été 2.jpg", UploadServer.safeName("%C3%89t%C3%A9%202.jpg"))
+            assertEquals("", UploadServer.safeName("%zz")); assertEquals(50, UploadServer.safeName("a".repeat(300)).length)
         }
     }
 }

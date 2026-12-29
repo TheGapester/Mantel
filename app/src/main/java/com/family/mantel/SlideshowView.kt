@@ -5,6 +5,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.Typeface
+import android.text.TextUtils
 import android.view.GestureDetector
 import android.view.Gravity
 import android.view.MotionEvent
@@ -53,6 +54,7 @@ class SlideshowView(
 
     private val stage = FrameLayout(context)
     private val clock = LinearLayout(context)
+    private val fileName = TextView(context)
     private val message = TextView(context)
     private val blackout = View(context)
     private val controls = LinearLayout(context)
@@ -63,6 +65,7 @@ class SlideshowView(
         keepScreenOn = true // only while the slideshow is showing
         add(stage)
         buildClock()
+        buildFileName()
         message.apply {
             setTextColor(0xFFEEF2EC.toInt()); textSize = 22f; gravity = Gravity.CENTER
             setPadding(dp(48), dp(48), dp(48), dp(48))
@@ -80,6 +83,7 @@ class SlideshowView(
         val s = CoroutineScope(SupervisorJob() + Dispatchers.Main)
         scope = s
         clock.visibility = if (prefs.clock) VISIBLE else GONE
+        fileName.visibility = if (prefs.fileName) VISIBLE else GONE
         s.launch { playlist.update(withContext(Dispatchers.IO) { library.list() }, prefs.shuffle); play() }
         s.launch { while (isActive) { watchNight(); delay(10_000) } }
         s.launch {
@@ -115,6 +119,7 @@ class SlideshowView(
             say(null)
             playlist.moveTo(next.first, direction)
             show(next.second)
+            fileName.text = next.first.name
             val coming = playlist.upcoming(1)
             ahead = s.async { find(coming) }
             direction = waitForTurn()
@@ -196,6 +201,15 @@ class SlideshowView(
         clock.addView(line(64f, "h:mm", "H:mm"))
         clock.addView(line(20f, "EEEE, MMMM d", "EEEE, d MMMM"), LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(6) })
         addView(clock, LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.START).apply { setMargins(dp(36), 0, 0, dp(32)) })
+    }
+
+    private fun buildFileName() {
+        fileName.apply {
+            textSize = 16f; setTextColor(0x8CFFFFFF.toInt()) // about half see-through
+            setShadowLayer(dp(4).toFloat(), 0f, dp(1).toFloat(), 0x99000000.toInt()) // readable over bright photos
+            isSingleLine = true; ellipsize = TextUtils.TruncateAt.MIDDLE
+        }
+        addView(fileName, LayoutParams(-2, -2, Gravity.TOP or Gravity.START).apply { setMargins(dp(36), dp(28), dp(36), 0) })
     }
 
     // ---- Touch ----

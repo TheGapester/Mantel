@@ -4,7 +4,7 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
-version = "1.2.1" // the only place the version lives; needs a CHANGELOG.md entry
+version = "1.3.0" // the only place the version lives; needs a CHANGELOG.md entry
 
 // Android 15 itself, for the simulated tablet. Fetched here so tests never download anything.
 val androidImage: Configuration by configurations.creating

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.0
+- The slideshow can show each photo's file name, faintly, in the top left corner. Turn it on in settings.
+- Photos sent from a phone now keep their file name.
+
 ## 1.2.1
 - Only the slideshow keeps the screen on. Settings and other screens let the tablet sleep as usual.
 - Photos can change every 10 seconds.

@@ -37,7 +37,7 @@ class ScreenshotTest {
     @Before fun reset() {
         // Each test gets a new simulated tablet, so the library must not outlive the last one.
         PhotoLibrary::class.java.getDeclaredField("instance").apply { isAccessible = true }.set(null, null)
-        library.prefs.run { intervalSec = 15; shuffle = true; night = false; zoom = true }
+        library.prefs.run { intervalSec = 15; shuffle = true; night = false; zoom = true; fileName = false }
     }
 
     private fun shoot(name: String, v: View = rule.activity.window.decorView) {
@@ -62,6 +62,7 @@ class ScreenshotTest {
         rule.waitForIdle(); shoot("settings")
         rule.onNodeWithText("10 sec").performClick(); assertEquals(10, library.prefs.intervalSec)
         rule.onNodeWithText("Shuffle").performClick(); assertFalse(library.prefs.shuffle)
+        rule.onNodeWithText("File name").performScrollTo().performClick(); assertTrue(library.prefs.fileName)
     }
 
     @Test @Config(qualifiers = "w600dp-h960dp-port-hdpi") fun settingsPortrait() {
@@ -125,9 +126,10 @@ class ScreenshotTest {
     /** The real loop: real files, one broken, moving by itself. */
     @Test fun slideshowRuns() {
         library.prefs.intervalSec = 5; library.prefs.shuffle = false; library.prefs.night = false
-        save(File(library.fromPhone, "3"), picture(1200, 1600, 200f))
+        save(File(library.fromPhone, "3_IMG_2041 beach.jpg"), picture(1200, 1600, 200f))
         File(library.fromPhone, "2").writeText("broken")
         save(File(library.fromPhone, "1"), picture(1600, 1000, 20f))
+        library.prefs.fileName = true
         library.prefs.zoom = false // an endless animation would run the simulated clock wild
         val shown = java.util.Collections.synchronizedList(ArrayList<String>())
         lateinit var v: SlideshowView
@@ -158,6 +160,10 @@ class ScreenshotTest {
             v.layout(0, 0, v.width, v.height)
             val b = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888); v.draw(Canvas(b))
             File(out, "frame.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+        rule.runOnUiThread {
+            val label = (0 until v.childCount).map { v.getChildAt(it) }.filterIsInstance<android.widget.TextView>().first()
+            assertEquals("IMG_2041 beach.jpg", label.text.toString()); assertEquals(View.VISIBLE, label.visibility)
         }
         waitFor(6)
         val each = (android.os.SystemClock.uptimeMillis() - began) / 5

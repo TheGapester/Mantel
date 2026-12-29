@@ -19,6 +19,7 @@ class Prefs(context: Context) {
     var fill by bool("fill", false)
     var zoom by bool("zoom", true)
     var clock by bool("clock", true)
+    var fileName by bool("fileName", false)
 
     var night by bool("night", false)
     var nightStart by int("nightStart", 22)

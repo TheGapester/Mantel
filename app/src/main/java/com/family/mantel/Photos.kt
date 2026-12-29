@@ -12,9 +12,16 @@ import java.io.File
 import java.io.InputStream
 
 sealed interface Photo {
-    data class FromPhone(val file: File) : Photo
-    data class OnTablet(val uri: Uri) : Photo
-    data class OnNas(val location: NasLocation, val file: NasFile) : Photo
+    /** The file name to show. Empty for phone photos sent before names were kept. */
+    val name: String
+
+    data class FromPhone(val file: File) : Photo {
+        override val name get() = file.name.substringAfter('_', "") // see UploadServer
+    }
+    data class OnTablet(val uri: Uri, override val name: String) : Photo
+    data class OnNas(val location: NasLocation, val file: NasFile) : Photo {
+        override val name get() = file.path.substringAfterLast('\\')
+    }
 }
 
 data class Album(val id: String, val name: String, val count: Int)
@@ -41,11 +48,13 @@ class PhotoLibrary private constructor(private val context: Context) {
         val out = ArrayList<Photo>()
         val images = MediaStore.Images.Media.EXTERNAL_CONTENT_URI
         context.contentResolver.query(
-            images, arrayOf(MediaStore.Images.Media._ID, MediaStore.Images.Media.BUCKET_ID),
+            images, arrayOf(MediaStore.Images.Media._ID, MediaStore.Images.Media.BUCKET_ID, MediaStore.Images.Media.DISPLAY_NAME),
             null, null, MediaStore.Images.Media.DATE_ADDED + " DESC",
         )?.use { c ->
             while (c.moveToNext()) {
-                if (albums.isEmpty() || c.getString(1) in albums) out.add(Photo.OnTablet(ContentUris.withAppendedId(images, c.getLong(0))))
+                if (albums.isEmpty() || c.getString(1) in albums) {
+                    out.add(Photo.OnTablet(ContentUris.withAppendedId(images, c.getLong(0)), c.getString(2) ?: ""))
+                }
             }
         }
         return out

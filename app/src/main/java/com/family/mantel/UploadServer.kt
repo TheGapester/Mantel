@@ -9,6 +9,7 @@ import java.net.Inet4Address
 import java.net.NetworkInterface
 import java.net.ServerSocket
 import java.net.Socket
+import java.net.URLDecoder
 import java.security.MessageDigest
 import java.security.SecureRandom
 import java.util.concurrent.Executors
@@ -59,12 +60,12 @@ class UploadServer(
         when {
             !allowed -> { if (request[0] == "POST") drain(input, length); reply(out, "403 Forbidden", "This link has expired. Scan the code on the tablet again.") }
             request[0] == "GET" && path == "/" -> reply(out, "200 OK", PAGE, "text/html")
-            request[0] == "POST" && path == "/upload" -> receive(input, length, out)
+            request[0] == "POST" && path == "/upload" -> receive(input, length, safeName(request[1].substringAfter("&name=", "")), out)
             else -> reply(out, "404 Not Found", "Not found")
         }
     }
 
-    private fun receive(input: InputStream, length: Long, out: OutputStream) {
+    private fun receive(input: InputStream, length: Long, original: String, out: OutputStream) {
         if (length <= 0 || length > MAX_BYTES) return reply(out, "413 Payload Too Large", "That photo is too large.")
         val part = File.createTempFile("upload", ".part", folder)
         try {
@@ -78,8 +79,8 @@ class UploadServer(
                 }
             }
             if (!isPhoto(part)) return reply(out, "415 Unsupported Media Type", "The tablet can't open this kind of file.")
-            // The phone's file name is never used, only a name made here.
-            val name = "%013d-%s".format(System.currentTimeMillis(), part.name.removePrefix("upload").removeSuffix(".part"))
+            // A unique name made here, then the photo's own after "_" so the slideshow can show it.
+            val name = "%013d-%s_%s".format(System.currentTimeMillis(), part.name.removePrefix("upload").removeSuffix(".part"), original)
             check(part.renameTo(File(folder, name)))
             onAdded()
             reply(out, "200 OK", "ok")
@@ -110,6 +111,11 @@ class UploadServer(
 
     companion object {
         private const val MAX_BYTES = 60_000_000L
+
+        /** Keeps letters, digits and plain punctuation: nothing that could point to another folder. */
+        internal fun safeName(encoded: String): String =
+            runCatching { URLDecoder.decode(encoded, "UTF-8") }.getOrDefault("")
+                .replace(Regex("[^\\p{L}\\p{N} ._()-]"), "").takeLast(50)
 
         fun wifiAddress(): String? = runCatching {
             NetworkInterface.getNetworkInterfaces().toList()
@@ -155,7 +161,7 @@ f.onchange=async()=>{
   let ok=0,why='';f.disabled=true;p.hidden=false;p.max=all.length;p.value=0;
   for(const [n,x] of all.entries()){
     s.textContent='Sending '+(n+1)+' of '+all.length;
-    try{const r=await fetch('/upload'+location.search,{method:'POST',body:await shrink(x)});
+    try{const r=await fetch('/upload'+location.search+'&name='+encodeURIComponent(x.name),{method:'POST',body:await shrink(x)});
       if(r.ok)ok++;else why=await r.text()}
     catch(e){why='Lost the connection. Keep the sending screen open on the tablet.'}
     p.value=n+1}
