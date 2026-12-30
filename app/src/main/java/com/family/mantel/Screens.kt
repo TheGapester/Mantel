@@ -157,7 +157,7 @@ private fun Display(prefs: Prefs) {
         Toggle("Fill the screen", "Crops photos that don't match the tablet's shape", prefs.fill) { prefs.fill = it }
         Toggle("Slow zoom", "Photos drift gently while they show", prefs.zoom) { prefs.zoom = it }
         Toggle("Clock and date", null, prefs.clock) { prefs.clock = it }
-        Toggle("File name", "Shows faintly in the top left corner", prefs.fileName) { prefs.fileName = it }
+        Toggle("File name", "Shows faintly in the top left corner. Tap it to copy.", prefs.fileName) { prefs.fileName = it }
     }
     Spacer(Modifier.height(16.dp))
     Group {

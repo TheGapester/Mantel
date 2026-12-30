@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.*
 import android.os.Looper
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
@@ -123,6 +124,13 @@ class ScreenshotTest {
         assertNull(decodePhoto(300) { "not a photo".byteInputStream() })
     }
 
+    private val clipboard get() = context.getSystemService(android.content.ClipboardManager::class.java)
+    private fun copied() = clipboard.primaryClip?.getItemAt(0)?.text?.toString()
+    private fun tap(v: View, x: Float, y: Float) = listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP).forEach { action ->
+        val now = android.os.SystemClock.uptimeMillis()
+        MotionEvent.obtain(now, now, action, x, y, 0).also(v::dispatchTouchEvent).recycle()
+    }
+
     /** The real loop: real files, one broken, moving by itself. */
     @Test fun slideshowRuns() {
         library.prefs.intervalSec = 5; library.prefs.shuffle = false; library.prefs.night = false
@@ -164,13 +172,22 @@ class ScreenshotTest {
         rule.runOnUiThread {
             val label = (0 until v.childCount).map { v.getChildAt(it) }.filterIsInstance<android.widget.TextView>().first()
             assertEquals("IMG_2041 beach.jpg", label.text.toString()); assertEquals(View.VISIBLE, label.visibility)
+            tap(v, v.width / 2f, v.height / 2f); assertNull("a tap elsewhere copies nothing", copied())
+            tap(v, label.x + label.width / 2f, label.y + label.height / 2f)
         }
+        assertEquals("IMG_2041 beach.jpg", copied())
         waitFor(6)
         val each = (android.os.SystemClock.uptimeMillis() - began) / 5
         println("$shown, about $each ms apart")
         assertEquals(listOf("tall", "wide", "tall", "wide", "tall", "wide"), shown.take(6))
         assertTrue("one every 5 seconds, was $each", each in 4_900..6_500)
         assertTrue("old slides are let go", (v.getChildAt(0) as ViewGroup).childCount <= 2)
+
+        clipboard.clearPrimaryClip()
+        library.prefs.run { night = true; nightStart = 0; nightEnd = 24 }
+        Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(11))
+        rule.runOnUiThread { tap(v, 80f, 60f) }
+        assertNull("in the dark, a tap only wakes the frame", copied())
         rule.runOnUiThread { v.stop() }
     }
 }

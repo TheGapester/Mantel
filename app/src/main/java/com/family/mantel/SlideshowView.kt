@@ -1,10 +1,14 @@
 package com.family.mantel
 
 import android.annotation.SuppressLint
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Color
+import android.graphics.Rect
 import android.graphics.Typeface
+import android.os.Build
 import android.text.TextUtils
 import android.view.GestureDetector
 import android.view.Gravity
@@ -17,6 +21,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextClock
 import android.widget.TextView
+import android.widget.Toast
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
@@ -241,6 +246,20 @@ class SlideshowView(
         moves.trySend(0)
     }
 
+    /** A little larger than the text itself, which is small to hit with a finger. */
+    private fun onFileName(e: MotionEvent): Boolean {
+        if (fileName.visibility != VISIBLE || fileName.text.isEmpty()) return false
+        val area = Rect().also(fileName::getHitRect).apply { inset(-dp(16), -dp(16)) }
+        return area.contains(e.x.toInt(), e.y.toInt())
+    }
+
+    private fun copyFileName() {
+        val clipboard = context.getSystemService(ClipboardManager::class.java)
+        clipboard.setPrimaryClip(ClipData.newPlainText("File name", fileName.text))
+        // From Android 13 on, the system shows its own confirmation.
+        if (Build.VERSION.SDK_INT < 33) Toast.makeText(context, "File name copied", Toast.LENGTH_SHORT).show()
+    }
+
     private val hide = Runnable { controls.visibility = GONE }
     internal fun keepControls() {
         controls.visibility = VISIBLE
@@ -251,6 +270,7 @@ class SlideshowView(
         override fun onDown(e: MotionEvent) = true
         override fun onSingleTapUp(e: MotionEvent): Boolean {
             if (dark) { awakeUntil = System.currentTimeMillis() + 5 * 60_000; watchNight() }
+            else if (onFileName(e)) copyFileName()
             else if (controls.visibility == VISIBLE) hide.run() else keepControls()
             return true
         }

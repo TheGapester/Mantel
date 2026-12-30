@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.4.0
+- Tap the file name during the slideshow to copy it.
+
 ## 1.3.0
 - The slideshow can show each photo's file name, faintly, in the top left corner. Turn it on in settings.
 - Photos sent from a phone now keep their file name.
